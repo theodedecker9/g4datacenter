@@ -1,0 +1,1805 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Data Center Efficiency & Ethics — 3D Interactive Explorer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #060b14;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: #e2e8f0;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+    }
+    .glass-panel {
+      background: rgba(10, 18, 32, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.55);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.75);
+    }
+    .label-3d {
+      position: fixed;
+      transform: translate(-50%, -100%) scale(1);
+      transform-origin: center bottom;
+      pointer-events: auto;
+      cursor: pointer;
+      transition: opacity 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+      z-index: 5;
+      white-space: nowrap;
+    }
+    .label-3d-selected {
+      transform: translate(-50%, -100%) scale(1.28);
+      z-index: 15;
+    }
+    @media (max-width: 639px) {
+      .label-3d {
+        transform: translate(-50%, -100%) scale(0.82);
+      }
+      .label-3d-selected {
+        transform: translate(-50%, -100%) scale(1.04);
+      }
+    }
+    /* Toggle switch styling */
+    .toggle-track {
+      transition: background-color 0.25s ease;
+    }
+    .toggle-thumb {
+      transition: transform 0.25s ease;
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D Viewport Container -->
+  <div id="canvas-container"></div>
+
+  <!-- 3D Projected Floating Labels Container -->
+  <div id="labels-container" class="pointer-events-none fixed inset-0 z-10 overflow-hidden"></div>
+
+  <!-- Top Header Bar -->
+  <header class="glass-panel fixed top-2 left-2 right-2 sm:top-3 sm:left-3 sm:right-3 z-20 rounded-xl sm:rounded-2xl px-2.5 py-2 sm:px-4 sm:py-2.5 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+    <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 sm:flex-initial">
+      <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shrink-0 shadow-lg shadow-cyan-500/20">
+        <svg class="w-4 h-4 sm:w-5 sm:h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+        </svg>
+      </div>
+      <div class="min-w-0">
+        <p class="text-[9px] sm:text-[10px] uppercase tracking-widest text-cyan-400 font-semibold leading-none mb-0.5 truncate">Research Question · IB Sciences 3D Model</p>
+        <h1 class="text-[11px] sm:text-sm md:text-base font-semibold text-white truncate">
+          What modifications can be made to AI data centers to maximize efficiency and prioritize ethics?
+        </h1>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-3 shrink-0 w-full sm:w-auto justify-between sm:justify-end">
+      <!-- Mode Switch -->
+      <div class="flex items-center bg-slate-900/80 border border-slate-700/60 rounded-lg sm:rounded-xl p-0.5 sm:p-1">
+        <button id="btn-baseline" class="px-2 sm:px-3 py-1 sm:py-1.5 rounded-md sm:rounded-lg text-[10px] sm:text-xs font-medium transition-all bg-rose-500/20 text-rose-300 border border-rose-500/40">
+          Baseline
+        </button>
+        <button id="btn-all-active" class="px-2 sm:px-3 py-1 sm:py-1.5 rounded-md sm:rounded-lg text-[10px] sm:text-xs font-medium transition-all text-slate-400 hover:text-white border border-transparent">
+          All Active
+        </button>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <!-- Labels Toggle -->
+        <button id="btn-toggle-labels" class="flex items-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-medium bg-slate-800/80 border border-slate-700/60 text-cyan-300 hover:bg-slate-700/80 transition" title="Toggle 3D Labels">
+          <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-cyan-400"></span> <span>Labels</span>
+        </button>
+
+        <!-- Enter / Exit Data Center Button -->
+        <button id="btn-interior-toggle" class="flex items-center gap-1 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-semibold bg-gradient-to-r from-cyan-600/80 to-blue-600/80 hover:from-cyan-500 hover:to-blue-500 text-white border border-cyan-400/40 shadow-lg shadow-cyan-500/20 transition">
+          <svg class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+          </svg>
+          <span id="interior-btn-text" class="truncate max-w-[74px] sm:max-w-none">Enter DC</span>
+        </button>
+
+        <!-- Reset Camera -->
+        <button id="btn-reset-cam" class="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-slate-800/80 border border-slate-700/60 text-slate-300 hover:text-white hover:bg-slate-700/80 transition" title="Reset Camera View">
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+
+        <!-- Tutorial Popup Button -->
+        <button id="btn-open-tutorial" class="flex items-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-medium bg-slate-800/80 border border-slate-700/60 text-amber-300 hover:bg-slate-700/80 transition" title="How to Use Explorer">
+          <span>?</span> <span class="hidden sm:inline">Guide</span>
+        </button>
+
+        <!-- FPS Indicator -->
+        <div class="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/60 text-xs font-mono">
+          <span id="fps-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="fps-counter" class="text-slate-300">60 FPS</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Left Control Panel (Collapsible) -->
+  <aside id="left-panel" class="glass-panel fixed top-1/2 sm:top-20 left-2 sm:left-3 bottom-2 sm:bottom-3 w-[calc(100vw-1rem)] max-w-[20rem] sm:w-80 z-20 rounded-2xl flex flex-col transition-transform duration-300">
+    <div class="flex items-center justify-between px-4 py-3 border-b border-slate-700/50">
+      <div>
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Modification Controls</h2>
+        <p class="text-[11px] text-slate-400">Toggle systems &amp; focus 3D zones</p>
+      </div>
+      <button id="toggle-left" class="p-1.5 rounded-lg bg-slate-800/80 text-slate-400 hover:text-white transition" title="Collapse Panel">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+        </svg>
+      </button>
+    </div>
+
+    <div id="controls-list" class="flex-1 overflow-y-auto custom-scroll p-3 space-y-2.5">
+      <!-- Populated dynamically via JS -->
+    </div>
+
+    <div class="px-4 py-2.5 border-t border-slate-700/50 text-[11px] text-slate-400 flex items-center justify-between">
+      <span>Drag to orbit · Scroll to zoom</span>
+      <span class="text-cyan-400 font-medium">Click 3D zones</span>
+    </div>
+  </aside>
+
+  <!-- Left Expand Button (shown when collapsed) -->
+  <button id="expand-left" class="glass-panel hidden fixed top-1/2 sm:top-20 left-2 sm:left-3 z-20 p-2.5 rounded-xl text-cyan-300 hover:text-white transition" title="Open Controls">
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+    </svg>
+  </button>
+
+  <!-- Right Information & IB Sciences Lens Panel (Collapsible) -->
+  <aside id="right-panel" class="glass-panel fixed top-1/2 sm:top-20 right-2 sm:right-3 bottom-2 sm:bottom-3 w-[calc(100vw-1rem)] max-w-[24rem] sm:w-96 z-30 rounded-2xl flex flex-col min-h-0 overflow-hidden transition-transform duration-300">
+    <div class="flex items-center justify-between px-4 py-3 border-b border-slate-700/50 shrink-0">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-200">IB Sciences Lens</h2>
+          <span id="info-count-badge" class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">1 topic</span>
+        </div>
+        <p class="text-[11px] text-slate-400 truncate">Source-faithful analysis &amp; trade-offs</p>
+      </div>
+      <button id="toggle-right" class="p-1.5 rounded-lg bg-slate-800/80 text-slate-400 hover:text-white transition shrink-0" title="Collapse Panel">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Discipline Filter Tabs -->
+    <div class="px-3 py-2.5 border-b border-slate-700/50 shrink-0 bg-slate-900/40">
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button data-filter="All" class="disc-tab px-2.5 py-1 rounded-lg text-xs font-medium bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 transition">All</button>
+        <button data-filter="IB Physics" class="disc-tab px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800/70 text-slate-400 border border-slate-700/60 hover:text-white transition">IB Physics</button>
+        <button data-filter="IB Chemistry" class="disc-tab px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800/70 text-slate-400 border border-slate-700/60 hover:text-white transition">IB Chemistry</button>
+        <button data-filter="IB Biology" class="disc-tab px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800/70 text-slate-400 border border-slate-700/60 hover:text-white transition">IB Biology</button>
+      </div>
+    </div>
+
+    <!-- Scrollable Scientific Details Content -->
+    <div id="info-content" class="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scroll p-4 space-y-4 text-xs leading-relaxed">
+      <!-- Populated dynamically via JS -->
+    </div>
+  </aside>
+
+  <!-- Right Expand Button (shown when collapsed) -->
+  <button id="expand-right" class="glass-panel hidden fixed top-1/2 sm:top-20 right-2 sm:right-3 z-20 p-2.5 rounded-xl text-cyan-300 hover:text-white transition" title="Open IB Sciences Panel">
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+    </svg>
+  </button>
+
+  <!-- Tutorial Modal Popup -->
+  <div id="tutorial-modal" class="fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-6 bg-slate-950/75 backdrop-blur-sm">
+    <div class="glass-panel w-full max-w-lg rounded-2xl p-4 sm:p-6 space-y-4 border border-cyan-500/30 text-xs sm:text-sm">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <p class="text-[10px] uppercase tracking-widest text-cyan-400 font-semibold">Interactive Guide</p>
+          <h2 class="text-base sm:text-lg font-bold text-white">How to Explore the 3D Data Center</h2>
+        </div>
+        <button id="btn-close-tutorial" class="p-1.5 rounded-lg bg-slate-800/80 text-slate-400 hover:text-white transition" aria-label="Close Tutorial">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <ul class="space-y-2.5 text-slate-200 list-disc list-inside leading-relaxed">
+        <li><strong class="text-white">Navigate 3D Space:</strong> Drag to orbit, scroll or pinch to zoom, and right-drag (or two-finger drag) to pan across the data center, river, village, and power grid.</li>
+        <li><strong class="text-white">Toggle Modifications:</strong> Open <span class="text-cyan-300 font-medium">Modification Controls</span> on the left to toggle individual improvements or use <span class="text-rose-300 font-medium">Baseline</span> / <span class="text-emerald-300 font-medium">All Active</span> in the top bar.</li>
+        <li><strong class="text-white">Click Labels or 3D Zones:</strong> Click any floating 3D label or facility zone to focus the camera and open its details in the <span class="text-cyan-300 font-medium">IB Sciences Lens</span> panel on the right.</li>
+        <li><strong class="text-white">Filter by IB Science:</strong> Switch between <span class="text-cyan-300 font-medium">All</span>, <span class="text-blue-300 font-medium">IB Physics</span>, <span class="text-teal-300 font-medium">IB Chemistry</span>, and <span class="text-emerald-300 font-medium">IB Biology</span> inside the right panel.</li>
+        <li><strong class="text-white">Inspect the Interior:</strong> Click <span class="text-cyan-300 font-medium">Enter DC</span> (or click the data center exterior) to step inside the server hall and see liquid cooling loops, immersion tanks, UV cleaning, and live load-balancing monitors.</li>
+      </ul>
+
+      <div class="pt-2 flex items-center justify-end">
+        <button id="btn-start-exploring" class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-semibold text-xs sm:text-sm shadow-lg shadow-cyan-500/25 transition">
+          Start Exploring
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Three.js & OrbitControls via CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+    // =========================================================================
+    // 1. EXACT, UNALTERED SOURCE MATERIAL DATABASE
+    // =========================================================================
+    const MODIFICATIONS_DATA = [
+      {
+        id: 'water',
+        shortTitle: 'Water Depletion & Consumption',
+        fullTitle: 'Water Depletion & Consumption (Water Cooling / Power & Energy Consumption / Power Supply)',
+        disciplines: ['IB Biology'],
+        accent: '#38bdf8',
+        zoneName: 'Water & Aquatic Ecosystem',
+        camPos: [-22, 12, 18],
+        camTarget: [-16.5, 1.5, 0],
+        labelAnchor: [-16.5, 6.2, 2],
+        activeLabel: 'Rainwater & Recycled Water',
+        baselineLabel: 'Freshwater Depletion',
+        ideas: [
+          'Making use of recycled water (sewage water maybe)',
+          'Making use of rainwater'
+        ],
+        impact: [
+          'Reduce water depletion',
+          'Protect the aquatic environment',
+          'Ensure water is available for farming, agriculture, and community'
+        ],
+        downsides: [
+          'Sewage water will need to be purified and distilled and considering the amount needed will cost lots of money'
+        ],
+        finalSolution: null,
+        physicsSolution: null
+      },
+      {
+        id: 'heat',
+        shortTitle: 'Waste Heat Recovery',
+        fullTitle: 'Power Consumption & Waste Heat Recovery',
+        disciplines: ['IB Biology'],
+        accent: '#fb923c',
+        zoneName: 'Main Data Center & District Heating',
+        camPos: [0, 14, 22],
+        camTarget: [-2, 3, -6],
+        labelAnchor: [0, 8.2, 0],
+        activeLabel: '30-35°C → 70-80°C (100MW Heat)',
+        baselineLabel: 'Waste Heat Vented',
+        ideas: [
+          'Canadian data centres are increasingly adopting advanced waste heat recovery and cooling technologies to improve energy efficiency and reduce environmental impacts. For example, at the QScale Q01 data centre in Levis, Quebec, nearly 100MW of energy from waste heat is expected to be directed to households by the end of 2024. Liquid cooling systems, which are more efficient than traditional aircooling, are gaining popularity. These systems capture heat generated by data centres and can raise water temperatures from 30-35°C to 70-80°C which can then be used in district networks.'
+        ],
+        impact: [
+          'Slows climate change',
+          'Reduce CO2 emissions'
+        ],
+        downsides: [
+          'Renewable energy supply is not perfectly stable, I.e, it fluctuates',
+          'Infrastructure needed requires lots of land and money.'
+        ],
+        finalSolution: null,
+        physicsSolution: null
+      },
+      {
+        id: 'power',
+        shortTitle: 'Power Supply (NOx + SO2)',
+        fullTitle: 'Power Supply (NOx + SO2 Emissions)',
+        disciplines: ['IB Biology'],
+        accent: '#34d399',
+        zoneName: 'Power Grid & Power Station',
+        camPos: [20, 13, 6],
+        camTarget: [13, 3, -10],
+        labelAnchor: [13, 8.5, -10],
+        activeLabel: 'NOx/SO2 Reduced · Renewables',
+        baselineLabel: 'Diesel Haze (NOx + SO2)',
+        ideas: [
+          'Renewable power',
+          'Cleaner generators',
+          'Reduced reliance on diesel generators'
+        ],
+        impact: [
+          'Reduced acidification of the soil, water, and rain',
+          'Protect plant growth',
+          'Reduced respiratory diseases caused by those gases'
+        ],
+        downsides: [
+          'Renewable power costs lots of money'
+        ],
+        finalSolution: null,
+        physicsSolution: null
+      },
+      {
+        id: 'runoff',
+        shortTitle: 'Toxic Chemical Runoff & Cooling',
+        fullTitle: 'Toxic Chemical Runoff & Cooling Systems',
+        disciplines: ['IB Chemistry'],
+        accent: '#2dd4bf',
+        zoneName: 'Cooling Towers, RO/ZLD & UV',
+        camPos: [-12, 9, 10],
+        camTarget: [-7.5, 2.5, 0],
+        labelAnchor: [-7.5, 6.8, -1.5],
+        activeLabel: 'Closed-Loop / RO & ZLD / UV',
+        baselineLabel: 'Toxic Blowdown & PFAS',
+        ideas: [
+          'Closed loop liquid cooling: Instead of spraying water into evaporating towers, which turns that water into steam and leaves behind harmful wastewater, we should turn to closed-loop liquid cooling systems, either by using direct-to-cold chip plates or single-phase immersion tanks.',
+          '  • Direct-to-chip: Cold metal plates sit directly on the chip, absorbing the heat and disseminating it into a sealed liquid loop.',
+          '  • Single-phase immersion tanks: Entire racks of chips are placed under a non-conductive oil that absorbs heat from the chips',
+          '  • In both of the proposed solutions, the heated liquid is then brought outside to a dry cooler (like a closed radiator with fans) that vents the heat outside without evaporating any water at all. This solution completely removes the issue of cooling tower blowdown of harmful minerals into the environment.',
+          'Reverse Osmosis and Zero-Liquid Discharge (RO and ZLD): It would be impractical for all existing data centers to completely take down and recreate their cooling systems. This is the solution for existing centers. It is not quite as good of a solution as liquid cooling, but is the best option without tearing down existing systems. Data centers can renovate using Reverse Osmosis along with Zero Liquid Discharge.',
+          '  • Reverse Osmosis: The first step of the process. The blowdown water from the cooling towers is pumped through through microscopic membranes, small enough to only allow water through, while blocking the heavier salts and metals. Approximately 70%-90% of the blowdown water can be filtered back into the system, dramatically reducing the amount of freshwater needed to buy to keep the system running. The remaining 10%-30% is known as RO brine, and is an extremely concentrated toxic sludge.',
+          '  • Zero-Liquid Discharge: The second and last step of the process. Since the new RO brine is far too toxic to be dumped into any local river or sewer, it goes into a ZLD system. This is the method used to remove the remaining water from the RO brine. The RO brine is heated until evaporation, where the steam is then condensed and turned into distilled water, which is again put back into the system. Finally, the remaining brine enters a crystalizer, where the final bits of moisture are removed and you are left with dry, solid salt crystals. These salt crystals are then transported to landfills.',
+          '  • By recycling almost all of the wastewater back into the cooling towers and turning the toxins into dry salt to safely put into landfills, RO and ZLD eliminate chemical runoff into water ecosystems without requiring data centers to completely rebuild their systems.',
+          'Go PFAS-free: Even with perfect cooling systems, pipe leaks or equipment failures can still happen. It is important to ensure that when these accidents happen, they don\'t cause permanent damage to the surrounding environment. To do this, we must make the switch to biodegradable alternatives. Cooling systems often rely on PFAS "forever chemicals" to transfer heat. Data centers should make a switch to biodegradable fluorine-free chemicals. In addition, UV light can be used as an environmentally stable method of cleaning water rather than relying on harmful chemicals to stop the production of algae and bacteria. By using UV light cleaning and non-PFAS chemicals, data centers can ensure that if a pipe ever leaks, it breaks down safely instead of contaminating the surrounding environment for decades.',
+          'Enforce stricter regulations on data centers: Even with all the technology readily available, AI data centers will not be efficient and ethical as long as AI companies are allowed to cut corners to save money and protect themselves. Governments and environmental agencies should enforce transparency and hold AI companies accountable for damages they create.',
+          '  • Currently, many AI companies do not disclose exactly the volumes and mixtures of chemicals they use in their coolings systems. Governments should require full disclosure of these details so we can ensure we know exactly what is going into municipal sewer systems',
+          '  • In addition, we should enforce caps on the concentration of chemicals and the temperature of wastewater able to be dumped into local sewer systems. This would force data centers to dilute their waste and to allow the wastewater to cool before dumping it into the dewars, preserving ocean life and safe drinking water.',
+          '  • Finally, we just create regions where no water-intensive data centers can be built. In drought-stricken regions or regions with already high nitrate concentrations in their water, AI data centers should not be able to be built.',
+          '  • By forcing AI companies to be transparent and follow regulatory laws, we can control what exactly is polluting our environment and protect the people and ecosystems most at risk.'
+        ],
+        impact: [],
+        downsides: [
+          'Closed loop liquid cooling — High upfront costs: Installing cold plates and leak-detection systems adds major costs to the centre. It is also impractical cost-wise to replace existing evaporation cooling systems due to the cost of taking down the existing systems.',
+          'Closed loop liquid cooling — Energy-water tradeoff: Although liquid cooling uses significantly less water than conventional evaporation cooling, it uses significantly more energy in the form of electricity, especially on hotter summer days. If the local power grid relies primarily on fossil fuels, this change could inadvertently increase greenhouse gas emissions.',
+          'Reverse Osmosis and Zero-Liquid Discharge — Large electricity consumption: Boiling and crystalizing the salty wastewater takes a huge amount of electricity in the form of electricity, raising operating costs and carbon footprint',
+          'Reverse Osmosis and Zero-Liquid Discharge — Hazardous solid waste: Although liquid waste is not being poured into the ecosystems, the waste still exists in solid form buried underground. This means if rainwater leaks through the landfill, those concentrated salts will leak through the ground and poison the ecosystem regardless.',
+          'Go PFAS free — Fire safety risks: PFAS chemicals are completely non-flammable. Biodegradable alternatives are combustible at very high temperatures, which means that AI companies would have to invest in fire-suppression upgrades and would have higher insurance costs.',
+          'Go PFAS free — Lower efficiency: Non-PFAS chemicals are generally thicker than PFAS chemicals, which means that pumps must do more work to do the same amount of cooling. This means more electricity is needed.',
+          'Go PFAS free — Frequent replacement: Biodegradable fluids naturally break down over years from exposure to oxygen. This can cause them to turn acidic and start breaking down pipes. This means they must be replaced every few years instead of keeping them indefinitely, as would be done for PFAS chemicals',
+          'Enforce stricter regulations on data centers — Slower development of AI technology & higher costs: Stricter laws on AI companies can delay data centers by months, which can in turn raise the prices on AI companies and consumers',
+          'Enforce stricter regulations on data centers — Company relocation: If stricter laws are put in place regarding the regulation of data centers, AI companies may simply move to countries or regions with less strict regulations allowing them to do what they want with their waste and save money.'
+        ],
+        finalSolution: 'Solving chemical runoff from AI data centers is a complex issue, and requires multiple changes to truly make a difference. First of all, all newly built facilities should be required to use closed-loop, non-PFAS liquid cooling systems, which stops toxic cooling water blowdowns at its source and ensures that accidental leaks or machinery fails doesn\'t detrimentally pollute surrounding environments for decades to come. Data centers that already exist who cannot be rebuilt should use Reverse Osmosis and Zero Liquid Discharge systems, which trades an increase in electricity for the elimination of continued waste being dumped into the local ecosystems. Finally, enforcing strict government regulations, including mandatory chemical transparency, hard pollutant caps, and bans on building locations ensures AI companies must actually follow these cleaner technologies.',
+        physicsSolution: null
+      },
+      {
+        id: 'battery',
+        shortTitle: 'Lithium Backup Batteries',
+        fullTitle: 'Lithium for Backup Batteries',
+        disciplines: ['IB Physics'],
+        accent: '#a78bfa',
+        zoneName: 'Backup Battery Bank',
+        camPos: [20, 9, 12],
+        camTarget: [13, 2, 1.5],
+        labelAnchor: [13, 5.2, 1.5],
+        activeLabel: 'K-ion Batteries (Research)',
+        baselineLabel: 'Li-ion Batteries',
+        ideas: [
+          'Use metals that don\'t have as large of a footprint, while ensuring they are light and can be ionized easily.',
+          'Use a completely different approach to renewable energy that doesn\'t have a footprint.'
+        ],
+        impact: [
+          'Using an alternative metal with 1 valence electron would be heavier, making energy density per unit volume lower. However, raw potassium is much more readily available than lithium, as it is much more abundant in the Earth\'s crust.'
+        ],
+        downsides: [
+          'Potassium-ion batteries are still in the early stages of development, meaning that they won\'t be available for large-scale applications for a while. This also doesn\'t mitigate the risk of incomplete carbon combustion.'
+        ],
+        finalSolution: 'AI companies should invest in potassium-ion battery research to reduce their carbon footprint and water use, as lithium mining isn\'t their only contribution to water waste.',
+        physicsSolution: null
+      },
+      {
+        id: 'grid',
+        shortTitle: 'Electric Grid & Component Efficiency',
+        fullTitle: 'Strain on Electric Grid & Component Efficiency',
+        disciplines: ['IB Physics'],
+        accent: '#60a5fa',
+        zoneName: 'Rankine Cycle & Grid Interface',
+        camPos: [14, 9, 13],
+        camTarget: [7.2, 2.2, 0.5],
+        labelAnchor: [7.2, 5.5, 0.5],
+        activeLabel: 'Rankine Cycle · Load-Balancing',
+        baselineLabel: 'High Grid Surge Risk',
+        ideas: [
+          'Load-balancing: running different tasks at different times in order to reduce baseline consumption.',
+          'Recycle thermal energy and turn it into electricity to avoid dependence on the grid.',
+          'Architecture of chips, smaller nanometer processes.',
+          'Efficiency of GPUs'
+        ],
+        impact: [
+          'By reducing the baseline power consumption of an AI data centre using load-balancing, tasks like cooling would happen based on usage and demand and Al model training would occur during off-peak hours for model usage to avoid running two computationally heavy tasks simultaneously. As the baseline power consumption is reduced, the electricity provided by the grid to the data centre would be reduced as well, meaning a surge in voltage would be able to be dealt with, as the magnitude isn\'t as large. The recycling of thermal energy is also an important aspect, as it can be turned into electricity in order to avoid grid dependence. The thermal energy can be used to boil water and the water vapour can be used in the Rankine cycle, a gas cycle in which the net work is positive. This work can be used to power a turbine, where the work is turned into stored electricity.'
+        ],
+        downsides: [
+          'Rankine cycle can only be as efficient as Carnot cycle (1 - T_c / T_h)',
+          'Storing the thermal energy requires batteries, which are currently made from lithium.',
+          'Limitation, not downside: Grid doesn\'t act as a perfect DC circuit. V isn\'t always constant, as well as R.',
+          'Uptick in data-centre level GPUs will result in an increase in price for consumer GPUs.',
+          'There is more to GPU efficiency than transistor density.'
+        ],
+        finalSolution: 'AI companies should contribute their own funds to relieve the strain on the electric grid, instead of relying on federal or regional initiatives to accommodate their large power draw. They should equally fund the research and development of GPUs with a higher transistor density, which would increase the amount of energy that actually goes to compute power, while keeping the total draw constant, therefore having a greater energy efficiency. Since there is power dissipated by the components, that power is turned into thermal energy, which can be recycled into electricity, using the Rankine cycle.',
+        physicsSolution: 'AI companies need to be more conscientious of the effects that their actions have on the environment. The lithium used in lithium-ion backup batteries is extracted in a manner that releases large amounts of CO2 into the environment and uses 500,000 litres of water for every tonne of lithium. The main benefit of using lithium is that it is a light metal with a single valence electron, meaning that it can easily be ionized. A good solution to this would be to switch to a metal that is less invasive for the environment. Potassium is a great example of this, as it is abundant in the Earth\'s crust, has a single valence electron and is also a lightweight metal. These potassium-ion batteries can be used to store electrical energy that is generated by the thermal energy from the power dissipated from the technological components of the data centre using thermodynamic gas cycles, such as the organic Rankine cycle. Data centres can also fund the research and development of more efficient GPUs, where more of the total power is used to perform calculations. This can be done by decreasing the size of transistors on a chip. Finally, the electrical grid is vulnerable to large load drops, which is what would happen if a data centre were to be disconnected from the grid. Since the voltage required for a data centre is so high, it would stay constant as soon as it\'s taken off the grid, causing the grid to shut down to avoid a surge. Data centres need to reduce their baseline load by load-balancing in order to decrease the voltage required. Having a lower voltage will make the grid less prone to surges.'
+      }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      activeMods: {
+        water: false,
+        heat: false,
+        power: false,
+        runoff: false,
+        battery: false,
+        grid: false
+      },
+      selectedId: 'heat',
+      disciplineFilter: 'All',
+      showLabels: true,
+      insideDC: false
+    };
+
+    // =========================================================================
+    // 3. THREE.JS SCENE SETUP
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x070e1a);
+    scene.fog = new THREE.FogExp2(0x070e1a, 0.012);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
+    const defaultCamPos = new THREE.Vector3(2, 22, 34);
+    const defaultCamTarget = new THREE.Vector3(0, 1.5, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, window.innerWidth < 640 ? 1.5 : 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxPolarAngle = Math.PI / 2 - 0.06;
+    controls.minDistance = 8;
+    controls.maxDistance = 65;
+    controls.target.copy(defaultCamTarget);
+
+    function applyResponsiveCameraScale() {
+      const isNarrow = window.innerWidth < 640;
+      const isTablet = window.innerWidth >= 640 && window.innerWidth < 1024;
+      const scale = isNarrow ? 1.38 : (isTablet ? 1.16 : 1.0);
+      defaultCamPos.set(2 * scale, 22 * Math.min(scale, 1.25), 34 * scale);
+      camera.fov = isNarrow ? 52 : 45;
+      camera.updateProjectionMatrix();
+      return scale;
+    }
+
+    function setZoomedOutStartCamera() {
+      applyResponsiveCameraScale();
+      const dir = new THREE.Vector3(2, 34, 52).normalize();
+      camera.position.copy(defaultCamTarget).addScaledVector(dir, controls.maxDistance);
+      controls.update();
+    }
+
+    setZoomedOutStartCamera();
+
+    // Smooth camera lerp target
+    let cameraLerp = {
+      active: false,
+      pos: new THREE.Vector3(),
+      target: new THREE.Vector3()
+    };
+
+    function focusCamera(pos, target) {
+      const scale = window.innerWidth < 640 ? 1.25 : 1.0;
+      const dx = pos[0] - target[0];
+      const dy = pos[1] - target[1];
+      const dz = pos[2] - target[2];
+      cameraLerp.pos.set(
+        target[0] + dx * scale,
+        target[1] + dy * Math.min(scale, 1.15),
+        target[2] + dz * scale
+      );
+      cameraLerp.target.set(target[0], target[1], target[2]);
+      cameraLerp.active = true;
+    }
+
+    // Cancel lerp if user interacts manually
+    controls.addEventListener('start', () => {
+      cameraLerp.active = false;
+    });
+
+    // Lighting
+    const ambientLight = new THREE.AmbientLight(0x94a3b8, 0.65);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0xe0f2fe, 1.15);
+    dirLight.position.set(22, 32, 18);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 1024;
+    dirLight.shadow.mapSize.height = 1024;
+    dirLight.shadow.camera.near = 5;
+    dirLight.shadow.camera.far = 90;
+    const d = 28;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
+    scene.add(dirLight);
+
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.45);
+    rimLight.position.set(-20, 14, -20);
+    scene.add(rimLight);
+
+    // Sculpted Realistic Terrain with Perimeter Hills
+    const groundGeo = new THREE.PlaneGeometry(110, 110, 48, 48);
+    groundGeo.rotateX(-Math.PI / 2);
+    const posAttr = groundGeo.attributes.position;
+    const terrainColors = [];
+    for (let i = 0; i < posAttr.count; i++) {
+      const vx = posAttr.getX(i);
+      const vz = posAttr.getZ(i);
+      const distFromCenter = Math.hypot(vx, vz);
+      let y = 0;
+      if (distFromCenter > 22) {
+        const edgeFactor = Math.min(1, (distFromCenter - 22) / 28);
+        y = (Math.sin(vx * 0.14) * Math.cos(vz * 0.14) * 2.2 + 2.8) * edgeFactor * edgeFactor;
+      }
+      // Carve subtle river channel around x = -16.5 + sin(z*0.18)*2.0 (continuous across map)
+      const riverCenterX = -16.5 + Math.sin(vz * 0.18) * 2.0;
+      const distToRiver = Math.abs(vx - riverCenterX);
+      if (distToRiver < 5.6) {
+        y -= (1 - distToRiver / 5.6) * 0.65;
+      }
+      posAttr.setY(i, y);
+
+      // Subtle vertex color variation (grass/earth)
+      const gVar = Math.sin(vx * 0.25) * Math.cos(vz * 0.25) * 0.04;
+      if (y > 1.2) {
+        terrainColors.push(0.11 + gVar, 0.22 + gVar, 0.14 + gVar);
+      } else if (distToRiver < 5.9) {
+        terrainColors.push(0.18, 0.16, 0.13);
+      } else {
+        terrainColors.push(0.08 + gVar, 0.16 + gVar, 0.12 + gVar);
+      }
+    }
+    groundGeo.setAttribute('color', new THREE.Float32BufferAttribute(terrainColors, 3));
+    groundGeo.computeVertexNormals();
+    const groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, metalness: 0.04 });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    // Subtle paved roads (continuous across map, crossing river cleanly via bridge)
+    const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
+    const mainRoad = new THREE.Mesh(new THREE.BoxGeometry(108, 0.08, 2.4), roadMat);
+    mainRoad.position.set(0, 0.05, 8.2);
+    mainRoad.receiveShadow = true;
+    scene.add(mainRoad);
+    const villageRoad = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 108), roadMat);
+    villageRoad.position.set(-2, 0.05, 0);
+    villageRoad.receiveShadow = true;
+    scene.add(villageRoad);
+
+    // Helper for clickable meshes
+    const interactiveMeshes = [];
+    function tagZone(mesh, zoneId) {
+      mesh.userData.zoneId = zoneId;
+      interactiveMeshes.push(mesh);
+      return mesh;
+    }
+
+    // -------------------------------------------------------------------------
+    // ZONE 1: MAIN AI DATA CENTER BUILDING (With Enterable Interior!)
+    // -------------------------------------------------------------------------
+    const dcGroup = new THREE.Group();
+    const dcShellMat = new THREE.MeshStandardMaterial({
+      color: 0x1e293b,
+      roughness: 0.35,
+      metalness: 0.7,
+      transparent: true,
+      opacity: 1
+    });
+
+    // Floor slab
+    const dcFloor = new THREE.Mesh(
+      new THREE.BoxGeometry(10.2, 0.25, 7.6),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.5 })
+    );
+    dcFloor.position.y = 0.125;
+    dcFloor.receiveShadow = true;
+    dcGroup.add(dcFloor);
+
+    // Back wall
+    const dcBackWall = new THREE.Mesh(new THREE.BoxGeometry(10.2, 5.1, 0.25), dcShellMat);
+    dcBackWall.position.set(0, 2.65, -3.7);
+    dcGroup.add(dcBackWall);
+    // Side walls
+    const dcLeftWall = new THREE.Mesh(new THREE.BoxGeometry(0.25, 5.1, 7.6), dcShellMat);
+    dcLeftWall.position.set(-5, 2.65, 0);
+    dcGroup.add(dcLeftWall);
+    const dcRightWall = new THREE.Mesh(new THREE.BoxGeometry(0.25, 5.1, 7.6), dcShellMat);
+    dcRightWall.position.set(5, 2.65, 0);
+    dcGroup.add(dcRightWall);
+
+    // Front wall (fades out when inside)
+    const dcFrontMat = new THREE.MeshStandardMaterial({
+      color: 0x1e293b,
+      roughness: 0.35,
+      metalness: 0.7,
+      transparent: true,
+      opacity: 1
+    });
+    const dcFrontWall = tagZone(new THREE.Mesh(new THREE.BoxGeometry(10.2, 5.1, 0.25), dcFrontMat), 'heat');
+    dcFrontWall.position.set(0, 2.65, 3.7);
+    dcFrontWall.castShadow = true;
+    dcFrontWall.userData.enterDC = true;
+    dcGroup.add(dcFrontWall);
+
+    // Glass facade strips on front wall
+    const glassMat = new THREE.MeshStandardMaterial({
+      color: 0x0ea5e9,
+      emissive: 0x0369a1,
+      emissiveIntensity: 0.45,
+      roughness: 0.15,
+      metalness: 0.9,
+      transparent: true,
+      opacity: 0.95
+    });
+    const dcGlassStrips = [];
+    for (let i = -3.5; i <= 3.5; i += 1.75) {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.9, 3.6, 0.34), glassMat);
+      strip.position.set(i, 2.7, 3.7);
+      dcGroup.add(strip);
+      dcGlassStrips.push(strip);
+    }
+
+    // Roof Group (fades/lifts when inside)
+    const dcRoofGroup = new THREE.Group();
+    const dcRoofSlab = tagZone(new THREE.Mesh(new THREE.BoxGeometry(10.4, 0.28, 7.8), dcFrontMat), 'heat');
+    dcRoofSlab.position.y = 5.25;
+    dcRoofSlab.userData.enterDC = true;
+    dcRoofGroup.add(dcRoofSlab);
+
+    const dcRoofAccent = new THREE.Mesh(
+      new THREE.BoxGeometry(10.5, 0.18, 7.9),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 0.8 })
+    );
+    dcRoofAccent.position.y = 5.4;
+    dcRoofGroup.add(dcRoofAccent);
+
+    const dryCoolerMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.4, metalness: 0.6 });
+    for (let i = -3; i <= 3; i += 2) {
+      const unit = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.8, 2.6), dryCoolerMat);
+      unit.position.set(i, 5.85, -1.2);
+      unit.castShadow = true;
+      dcRoofGroup.add(unit);
+    }
+    dcGroup.add(dcRoofGroup);
+
+    // -------------------- INTERIOR SERVER HALL --------------------
+    const interiorLight = new THREE.PointLight(0x38bdf8, 0.9, 14);
+    interiorLight.position.set(0, 4.2, 0);
+    dcGroup.add(interiorLight);
+
+    // Aisles of Server Racks with blinking LEDs
+    const ledMeshes = [];
+    const rackMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.8 });
+    const coldLoopMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x06b6d4, emissiveIntensity: 0.85 });
+    const coldLoopMeshes = [];
+
+    for (let row of [-1.6, 0.8]) {
+      for (let x = -3.4; x <= 0.6; x += 1.0) {
+        const rack = new THREE.Mesh(new THREE.BoxGeometry(0.65, 2.5, 1.1), rackMat);
+        rack.position.set(x, 1.5, row);
+        dcGroup.add(rack);
+
+        const led = new THREE.Mesh(
+          new THREE.BoxGeometry(0.45, 0.1, 1.14),
+          new THREE.MeshBasicMaterial({ color: 0x22c55e })
+        );
+        led.position.set(x, 2.2, row);
+        dcGroup.add(led);
+        ledMeshes.push(led);
+
+        // Direct-to-chip cold plate liquid loops (visible when 'runoff' active)
+        const loop = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.1, 8), coldLoopMat);
+        loop.position.set(x + 0.36, 1.45, row);
+        loop.visible = false;
+        dcGroup.add(loop);
+        coldLoopMeshes.push(loop);
+      }
+    }
+
+    // Single-Phase Immersion Tanks (oil-filled translucent tanks inside)
+    const immersionGroup = new THREE.Group();
+    const oilMat = new THREE.MeshStandardMaterial({
+      color: 0x2dd4bf,
+      emissive: 0x0f766e,
+      emissiveIntensity: 0.4,
+      transparent: true,
+      opacity: 0.55,
+      roughness: 0.1
+    });
+    for (let z of [-1.6, 0.8]) {
+      const tank = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.1, 1.4), oilMat);
+      tank.position.set(2.3, 0.85, z);
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.55, 0.15), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+      blade.position.set(2.3, 0.85, z);
+      immersionGroup.add(tank, blade);
+    }
+    immersionGroup.visible = false;
+    dcGroup.add(immersionGroup);
+
+    // Interior UV Light Water Cleaning Module
+    const uvInteriorMat = new THREE.MeshStandardMaterial({
+      color: 0x818cf8,
+      emissive: 0x6366f1,
+      emissiveIntensity: 1.0
+    });
+    const uvChamber = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 1.8, 12), uvInteriorMat);
+    uvChamber.rotation.z = Math.PI / 2;
+    uvChamber.position.set(-2.5, 3.3, -3.1);
+    uvChamber.visible = false;
+    dcGroup.add(uvChamber);
+
+    // Interior Load-Balancing & GPU Efficiency Monitor Wall (canvas texture)
+    const screenCanvas = document.createElement('canvas');
+    screenCanvas.width = 256;
+    screenCanvas.height = 128;
+    const screenCtx = screenCanvas.getContext('2d');
+    const screenTex = new THREE.CanvasTexture(screenCanvas);
+    const monitorScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.2, 1.6),
+      new THREE.MeshBasicMaterial({ map: screenTex })
+    );
+    monitorScreen.position.set(2.2, 3.1, -3.52);
+    dcGroup.add(monitorScreen);
+
+    function drawMonitorScreen() {
+      screenCtx.fillStyle = '#090e1a';
+      screenCtx.fillRect(0, 0, 256, 128);
+      screenCtx.strokeStyle = state.activeMods.grid ? '#22c55e' : '#f43f5e';
+      screenCtx.lineWidth = 3;
+      screenCtx.beginPath();
+      for (let x = 0; x < 256; x += 8) {
+        const wave = state.activeMods.grid
+          ? Math.sin(x * 0.05) * 10 + 70
+          : Math.sin(x * 0.14) * 32 + 64 + (Math.random() - 0.5) * 14;
+        if (x === 0) screenCtx.moveTo(x, wave);
+        else screenCtx.lineTo(x, wave);
+      }
+      screenCtx.stroke();
+      screenCtx.fillStyle = '#e2e8f0';
+      screenCtx.font = 'bold 14px Inter, sans-serif';
+      screenCtx.fillText(state.activeMods.grid ? 'LOAD-BALANCED · OPTIMAL GPU' : 'BASELINE · HIGH GRID SURGE', 12, 24);
+      screenCtx.fillStyle = state.activeMods.grid ? '#38bdf8' : '#fbbf24';
+      screenCtx.font = '11px Inter, sans-serif';
+      screenCtx.fillText(state.activeMods.grid ? 'Rankine Cycle: Active | Carnot Limit' : 'Waste Heat Unrecovered', 12, 114);
+      screenTex.needsUpdate = true;
+    }
+    drawMonitorScreen();
+
+    // Interior Backup Battery Rack (reflects Li-ion vs K-ion)
+    const interiorBatMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x7f1d1d, emissiveIntensity: 0.4 });
+    const interiorBatRack = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.2, 2.4), interiorBatMat);
+    interiorBatRack.position.set(4.1, 1.35, -1.2);
+    dcGroup.add(interiorBatRack);
+
+    scene.add(dcGroup);
+
+    // Detailed Village / Residential Community (QScale Q01 Levis, Quebec)
+    const housesGroup = new THREE.Group();
+    housesGroup.position.set(-2, 0, -14.5);
+    const houseCoords = [[-5.5, 0], [-2.2, -1.8], [1.8, 0.4], [5.2, -1.2], [-4.5, -4.5], [1.5, -4.8]];
+    const windowGlowMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+    houseCoords.forEach(([x, z], idx) => {
+      const w = idx === 4 ? 3.2 : 2.1; // Community hall/school is larger
+      const h = idx === 4 ? 2.1 : 1.7;
+      const house = tagZone(new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, 2.1),
+        new THREE.MeshStandardMaterial({ color: idx === 4 ? 0x475569 : 0x334155, roughness: 0.7 })
+      ), 'heat');
+      house.position.set(x, h / 2, z);
+      house.castShadow = true;
+
+      const roof = new THREE.Mesh(
+        new THREE.ConeGeometry(w * 0.85, 1.15, 4),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 })
+      );
+      roof.position.set(x, h + 0.55, z);
+      roof.rotation.y = Math.PI / 4;
+      roof.castShadow = true;
+
+      const win = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.45), windowGlowMat);
+      win.position.set(x, h * 0.55, z + 1.07);
+
+      const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.9, 0.28), new THREE.MeshStandardMaterial({ color: 0x64748b }));
+      chimney.position.set(x + 0.5, h + 0.6, z - 0.3);
+
+      housesGroup.add(house, roof, win, chimney);
+    });
+    // Village streetlights
+    for (let sx of [-4, 0, 4]) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 2.6, 6), new THREE.MeshStandardMaterial({ color: 0x64748b }));
+      pole.position.set(sx, 1.3, 2.6);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+      lamp.position.set(sx, 2.65, 2.6);
+      housesGroup.add(pole, lamp);
+    }
+    scene.add(housesGroup);
+
+    // Insulated District Heating Pipe
+    const heatPipeMat = new THREE.MeshStandardMaterial({
+      color: 0x475569,
+      emissive: 0x000000,
+      emissiveIntensity: 0,
+      roughness: 0.4,
+      metalness: 0.6
+    });
+    const heatPipe = tagZone(new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 12, 12), heatPipeMat), 'heat');
+    heatPipe.rotation.x = Math.PI / 2;
+    heatPipe.position.set(-1, 0.6, -8.5);
+    scene.add(heatPipe);
+
+    // Thermal energy particles pulsing along the pipe
+    const thermalParticles = [];
+    const thermalGeo = new THREE.SphereGeometry(0.26, 8, 8);
+    const thermalMat = new THREE.MeshBasicMaterial({ color: 0xfb923c });
+    for (let i = 0; i < 8; i++) {
+      const p = new THREE.Mesh(thermalGeo, thermalMat);
+      p.position.set(-1, 0.6, -3.5 - i * 1.4);
+      p.visible = false;
+      scene.add(p);
+      thermalParticles.push({ mesh: p, offset: i / 8 });
+    }
+
+    // -------------------------------------------------------------------------
+    // ZONE 2: ANIMATED WINDING WATER STREAM & ECOSYSTEM (Front-Left)
+    // -------------------------------------------------------------------------
+    const riverCanvas = document.createElement('canvas');
+    riverCanvas.width = 64;
+    riverCanvas.height = 64;
+    const rCtx = riverCanvas.getContext('2d');
+    rCtx.fillStyle = '#ffffff';
+    rCtx.fillRect(0, 0, 64, 64);
+    rCtx.fillStyle = '#94a3b8';
+    for (let i = 0; i < 16; i++) {
+      rCtx.fillRect(Math.random() * 64, Math.random() * 64, 6, 18);
+    }
+    const riverTex = new THREE.CanvasTexture(riverCanvas);
+    riverTex.wrapS = THREE.RepeatWrapping;
+    riverTex.wrapT = THREE.RepeatWrapping;
+    riverTex.repeat.set(2, 14);
+
+    const riverMat = new THREE.MeshStandardMaterial({
+      color: 0x6b5344, // murky brown in baseline
+      map: riverTex,
+      roughness: 0.2,
+      metalness: 0.45,
+      transparent: true,
+      opacity: 0.88
+    });
+    const river = tagZone(new THREE.Mesh(new THREE.PlaneGeometry(8.6, 108, 12, 54), riverMat), 'water');
+    river.rotation.x = -Math.PI / 2;
+    const rPos = river.geometry.attributes.position;
+    for (let i = 0; i < rPos.count; i++) {
+      const rz = rPos.getY(i);
+      rPos.setX(i, rPos.getX(i) + Math.sin(rz * 0.18) * 2.0);
+    }
+    river.position.set(-16.5, 0.02, 0);
+    river.receiveShadow = true;
+    scene.add(river);
+
+    // Detailed Bridge over the river on the main road (aligned with river center at z = 8.2)
+    const bridgeRiverOffset = Math.sin(8.2 * 0.18) * 2.0;
+    const bridgeGroup = new THREE.Group();
+    bridgeGroup.position.set(-16.5 + bridgeRiverOffset, 0, 8.2);
+    const bridgeDeck = new THREE.Mesh(
+      new THREE.BoxGeometry(11.6, 0.36, 3.2),
+      new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.65, metalness: 0.35 })
+    );
+    bridgeDeck.position.y = 0.42;
+    bridgeDeck.castShadow = true;
+    bridgeDeck.receiveShadow = true;
+    bridgeGroup.add(bridgeDeck);
+
+    // Bridge side rails & support piers
+    const railMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.4, metalness: 0.6 });
+    for (let side of [-1.45, 1.45]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.22, 0.12), railMat);
+      rail.position.set(0, 0.72, side);
+      rail.castShadow = true;
+      bridgeGroup.add(rail);
+    }
+    const pierMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 });
+    for (let px of [-3.2, 0, 3.2]) {
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.1, 2.9), pierMat);
+      pier.position.set(px, -0.15, 0);
+      pier.castShadow = true;
+      bridgeGroup.add(pier);
+    }
+    scene.add(bridgeGroup);
+
+    // River bank stones (placed strictly along outer banks, avoiding water and road)
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 });
+    for (let i = 0; i < 28; i++) {
+      const rz = -36 + i * 2.7;
+      if (Math.abs(rz - 8.2) < 2.6) continue; // Keep road/bridge clear
+      const rx = -16.5 + Math.sin(rz * 0.18) * 2.0 + (i % 2 === 0 ? 5.2 : -5.2);
+      const stone = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42 + Math.random() * 0.22, 0), stoneMat);
+      stone.position.set(rx, 0.14, rz);
+      scene.add(stone);
+    }
+
+    // Agricultural field with crop rows west of the river
+    const farmMat = new THREE.MeshStandardMaterial({ color: 0x4a5d3f, roughness: 0.9 });
+    const farm = tagZone(new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.18, 7.5), farmMat), 'water');
+    farm.position.set(-24.5, 0.09, -2.5);
+    scene.add(farm);
+    for (let r = -2.8; r <= 2.8; r += 1.1) {
+      const row = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.22, 0.35), new THREE.MeshStandardMaterial({ color: 0x365314 }));
+      row.position.set(-24.5, 0.24, -2.5 + r);
+      scene.add(row);
+    }
+
+    // Evaporating Cooling Towers (between DC and river)
+    const coolingTowerGroup = new THREE.Group();
+    coolingTowerGroup.position.set(-7.5, 0, -1.5);
+    const towerMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.65 });
+    for (let z of [-2, 2]) {
+      const tower = tagZone(new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.5, 4.2, 16), towerMat), 'runoff');
+      tower.position.set(0, 2.1, z);
+      tower.castShadow = true;
+      coolingTowerGroup.add(tower);
+    }
+    scene.add(coolingTowerGroup);
+
+    // Rainwater Collection Tank & Recycled Water Filtration Pipe (visible when 'water' mod active)
+    const rainwaterGroup = new THREE.Group();
+    const tankMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.25, roughness: 0.3 });
+    const rainTank = tagZone(new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 3.6, 16), tankMat), 'water');
+    rainTank.position.set(-7.5, 1.8, 7);
+    rainTank.castShadow = true;
+    rainwaterGroup.add(rainTank);
+    const waterPipe = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.18, 6.5, 10),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.4 })
+    );
+    waterPipe.rotation.z = Math.PI / 2;
+    waterPipe.position.set(-10.5, 0.8, 7);
+    rainwaterGroup.add(waterPipe);
+    rainwaterGroup.visible = false;
+    scene.add(rainwaterGroup);
+
+    // RO/ZLD Crystallizer & UV Sterilization Glow (visible when 'runoff' mod active)
+    const roZldGroup = new THREE.Group();
+    const zldBox = tagZone(new THREE.Mesh(
+      new THREE.BoxGeometry(2.6, 2.2, 2.2),
+      new THREE.MeshStandardMaterial({ color: 0x14b8a6, emissive: 0x0d9488, emissiveIntensity: 0.45, roughness: 0.3 })
+    ), 'runoff');
+    zldBox.position.set(-7.5, 1.1, -6.2);
+    zldBox.castShadow = true;
+    roZldGroup.add(zldBox);
+    const uvRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.2, 0.12, 8, 24),
+      new THREE.MeshBasicMaterial({ color: 0x818cf8 })
+    );
+    uvRing.rotation.x = Math.PI / 2;
+    uvRing.position.set(-7.5, 2.5, -6.2);
+    roZldGroup.add(uvRing);
+    roZldGroup.visible = false;
+    scene.add(roZldGroup);
+
+    // Steam clouds (baseline runoff)
+    const steamParticles = [];
+    const steamGeo = new THREE.SphereGeometry(0.7, 8, 8);
+    const steamMat = new THREE.MeshBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.42 });
+    for (let i = 0; i < 12; i++) {
+      const s = new THREE.Mesh(steamGeo, steamMat);
+      s.position.set(-7.5 + (Math.random() - 0.5) * 1.2, 4.5 + Math.random() * 4, (i % 2 === 0 ? -3.5 : 0.5));
+      scene.add(s);
+      steamParticles.push({ mesh: s, baseZ: i % 2 === 0 ? -3.5 : 0.5, speed: 0.02 + Math.random() * 0.02 });
+    }
+
+    // -------------------------------------------------------------------------
+    // ZONE 4: BACKUP BATTERY BANK & ATTACHED RANKINE CYCLE TURBINE (East Side)
+    // -------------------------------------------------------------------------
+    const batteryMat = new THREE.MeshStandardMaterial({
+      color: 0xef4444, // red/gray for Li-ion baseline
+      emissive: 0x7f1d1d,
+      emissiveIntensity: 0.35,
+      roughness: 0.35,
+      metalness: 0.6
+    });
+    for (let i = 0; i < 3; i++) {
+      const bank = tagZone(new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.4, 3.2), batteryMat), 'battery');
+      bank.position.set(11.0 + i * 2.2, 1.2, 1.5);
+      bank.castShadow = true;
+      scene.add(bank);
+    }
+
+    // Rankine Cycle Steam Turbine Unit — attached directly to east wall of Data Center
+    const turbineMat = new THREE.MeshStandardMaterial({
+      color: 0x475569,
+      emissive: 0x000000,
+      emissiveIntensity: 0,
+      roughness: 0.3,
+      metalness: 0.75
+    });
+    const turbineUnit = tagZone(new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 3.8, 16), turbineMat), 'grid');
+    turbineUnit.rotation.x = Math.PI / 2;
+    turbineUnit.position.set(7.2, 1.4, 0.5);
+    turbineUnit.castShadow = true;
+    scene.add(turbineUnit);
+
+    // Insulated pipe attaching Rankine Cycle directly to the Data Center wall
+    const rankinePipe = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.28, 0.28, 2.4, 12),
+      new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.7, roughness: 0.3 })
+    );
+    rankinePipe.rotation.z = Math.PI / 2;
+    rankinePipe.position.set(6.0, 1.4, 0.5);
+    scene.add(rankinePipe);
+
+    // Conduit connecting Rankine Cycle to Backup Battery Bank
+    const gridLineMat = new THREE.MeshStandardMaterial({ color: 0x64748b, emissive: 0x2563eb, emissiveIntensity: 0.3 });
+    const gridLine = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 4.2, 8), gridLineMat);
+    gridLine.rotation.z = Math.PI / 2;
+    gridLine.position.set(9.2, 0.9, 1.0);
+    scene.add(gridLine);
+
+    // High-Voltage Steel Transmission Pylons & Curved Catenary Power Lines
+    const pylonMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.8, roughness: 0.35 });
+    const pylonCoords = [[13, -3.5], [10.5, 0.5], [5.8, -5.5]];
+    pylonCoords.forEach(([px, pz]) => {
+      const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.65, 6.2, 4), pylonMat);
+      tower.position.set(px, 3.1, pz);
+      tower.rotation.y = Math.PI / 4;
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.18, 0.18), pylonMat);
+      arm.position.set(px, 5.4, pz);
+      scene.add(tower, arm);
+    });
+
+    const powerCurve1 = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(13, 5.5, -10),
+      new THREE.Vector3(13, 4.4, -6.7),
+      new THREE.Vector3(13, 5.4, -3.5),
+      new THREE.Vector3(11.7, 4.2, -1.5),
+      new THREE.Vector3(10.5, 5.4, 0.5),
+      new THREE.Vector3(5.2, 4.2, 0.5)
+    ]);
+    const powerLineMesh = new THREE.Mesh(
+      new THREE.TubeGeometry(powerCurve1, 32, 0.06, 6, false),
+      new THREE.MeshBasicMaterial({ color: 0x94a3b8 })
+    );
+    scene.add(powerLineMesh);
+
+    const powerPulseMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e });
+    const powerPulses = [];
+    for (let i = 0; i < 6; i++) {
+      const pulse = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 8), powerPulseMat);
+      scene.add(pulse);
+      powerPulses.push({ mesh: pulse, t: i / 6 });
+    }
+
+    // Power Station Zone (Diesel Generator vs. Solar Array + Wind Turbines + NOx/SO2 Haze)
+    const powerStationGroup = new THREE.Group();
+    powerStationGroup.position.set(13, 0, -10);
+    const dieselGen = tagZone(new THREE.Mesh(
+      new THREE.BoxGeometry(3.2, 2.2, 2.4),
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.6 })
+    ), 'power');
+    dieselGen.position.set(0, 1.1, 0);
+    dieselGen.castShadow = true;
+    const smokeStack = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.25, 0.35, 3.4, 12),
+      new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6 })
+    );
+    smokeStack.position.set(0.9, 3.2, -0.5);
+    smokeStack.castShadow = true;
+    powerStationGroup.add(dieselGen, smokeStack);
+    scene.add(powerStationGroup);
+
+    // Solar panels group (toggled with 'power' modification)
+    const solarGroup = new THREE.Group();
+    solarGroup.position.set(13, 0, -4.5);
+    const panelMat = new THREE.MeshStandardMaterial({
+      color: 0x0284c7,
+      emissive: 0x0369a1,
+      emissiveIntensity: 0.35,
+      roughness: 0.2,
+      metalness: 0.8
+    });
+    for (let px = -2.2; px <= 2.2; px += 2.2) {
+      for (let pz = -1.2; pz <= 1.2; pz += 2.4) {
+        const panel = tagZone(new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.1, 1.6), panelMat), 'power');
+        panel.position.set(px, 1.1, pz);
+        panel.rotation.x = Math.PI / 6;
+        panel.castShadow = true;
+        solarGroup.add(panel);
+      }
+    }
+    solarGroup.visible = false;
+    scene.add(solarGroup);
+
+    // Wind turbines (toggled with 'power' modification)
+    const turbines = [];
+    const turbineCoords = [[17.5, -8.5], [20.5, -5.0]];
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4, metalness: 0.5 });
+    turbineCoords.forEach(([wx, wz]) => {
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.22, 6.5, 10), poleMat);
+      mast.position.set(wx, 3.25, wz);
+      mast.castShadow = true;
+      scene.add(mast);
+
+      const rotor = new THREE.Group();
+      rotor.position.set(wx, 6.5, wz + 0.2);
+      for (let b = 0; b < 3; b++) {
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.4, 0.05), poleMat);
+        blade.position.y = 1.1;
+        const holder = new THREE.Group();
+        holder.rotation.z = (b * Math.PI * 2) / 3;
+        holder.add(blade);
+        rotor.add(holder);
+      }
+      rotor.visible = false;
+      scene.add(rotor);
+      turbines.push(rotor);
+    });
+
+    // NOx + SO2 pollutant haze particles (visible in baseline when 'power' mod is off)
+    const hazeParticles = [];
+    const hazeGeo = new THREE.SphereGeometry(0.85, 8, 8);
+    const hazeMat = new THREE.MeshBasicMaterial({ color: 0xd97706, transparent: true, opacity: 0.28 });
+    for (let i = 0; i < 10; i++) {
+      const h = new THREE.Mesh(hazeGeo, hazeMat);
+      h.position.set(13 + (Math.random() - 0.5) * 2.4, 7.2 + Math.random() * 2.5, -10 + (Math.random() - 0.5) * 1.5);
+      scene.add(h);
+      hazeParticles.push({
+        mesh: h,
+        speedX: 0.015 + Math.random() * 0.015,
+        speedY: 0.01 + Math.random() * 0.012
+      });
+    }
+
+    // Perimeter & Surrounding Conifer / Deciduous Trees
+    const treeMat = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.9 });
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.95 });
+    const perimeterTrees = [
+      [-24, -14], [-22, -18], [-18, -22], [18, -20], [22, -15], [24, 2], [22, 12],
+      [-23, 14], [-18, 18], [4, 20], [14, 18], [-8, 16],
+      [-28, -26], [-12, -28], [6, -26], [20, -26], [28, -10], [28, 8], [26, 22],
+      [-28, 4], [-28, 20], [-10, 26], [8, 26], [18, 26], [-11, -10], [4, -10]
+    ];
+    perimeterTrees.forEach(([tx, tz], i) => {
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 1.3, 6), trunkMat);
+      trunk.position.set(tx, 0.65, tz);
+      const crown = i % 2 === 0
+        ? new THREE.Mesh(new THREE.ConeGeometry(1.15, 3.0, 7), treeMat)
+        : new THREE.Mesh(new THREE.DodecahedronGeometry(1.1, 0), treeMat);
+      crown.position.set(tx, 2.5, tz);
+      crown.castShadow = true;
+      scene.add(trunk, crown);
+    });
+
+    // =========================================================================
+    // 4. FLOATING 3D-PROJECTED HTML LABELS
+    // =========================================================================
+    const labelsContainer = document.getElementById('labels-container');
+    const labelElements = {};
+    MODIFICATIONS_DATA.forEach(mod => {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'label-3d px-2.5 py-1 rounded-lg text-[11px] font-semibold tracking-wide shadow-lg border backdrop-blur-md';
+      el.setAttribute('aria-label', `Inspect ${mod.shortTitle} in IB Sciences Lens`);
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.selectedId = mod.id;
+        renderControls();
+        renderInfoPanel(mod.id);
+      });
+      labelsContainer.appendChild(el);
+      labelElements[mod.id] = el;
+    });
+
+    function updateLabels() {
+      if (!state.showLabels) {
+        labelsContainer.style.display = 'none';
+        return;
+      }
+      labelsContainer.style.display = 'block';
+      const widthHalf = window.innerWidth / 2;
+      const heightHalf = window.innerHeight / 2;
+
+      MODIFICATIONS_DATA.forEach(mod => {
+        const el = labelElements[mod.id];
+        const v = new THREE.Vector3(...mod.labelAnchor);
+        v.project(camera);
+
+        if (v.z > 1) {
+          el.style.opacity = '0';
+          return;
+        }
+        const x = (v.x * widthHalf) + widthHalf;
+        const y = -(v.y * heightHalf) + heightHalf;
+        el.style.left = `${x}px`;
+        el.style.top = `${y}px`;
+        el.style.opacity = '1';
+
+        const isActive = state.activeMods[mod.id];
+        const isSelected = state.selectedId === mod.id;
+        el.classList.toggle('label-3d-selected', isSelected);
+        el.textContent = isActive ? mod.activeLabel : mod.baselineLabel;
+        if (isActive) {
+          el.style.background = 'rgba(15, 23, 42, 0.92)';
+          el.style.borderColor = mod.accent;
+          el.style.color = mod.accent;
+          el.style.boxShadow = isSelected
+            ? `0 0 0 2px ${mod.accent}, 0 14px 28px rgba(0, 0, 0, 0.65)`
+            : '0 8px 18px rgba(0, 0, 0, 0.45)';
+        } else {
+          el.style.background = 'rgba(30, 10, 15, 0.9)';
+          el.style.borderColor = isSelected ? '#fb7185' : 'rgba(244, 63, 94, 0.6)';
+          el.style.color = '#fda4af';
+          el.style.boxShadow = isSelected
+            ? '0 0 0 2px rgba(251, 113, 133, 0.85), 0 14px 28px rgba(0, 0, 0, 0.65)'
+            : '0 8px 18px rgba(0, 0, 0, 0.45)';
+        }
+      });
+    }
+
+    // =========================================================================
+    // 5. VISUAL STATE SYNCHRONIZATION
+    // =========================================================================
+    function syncVisuals() {
+      const m = state.activeMods;
+
+      // Water & Runoff -> river color
+      if (m.water && m.runoff) {
+        riverMat.color.setHex(0x0ea5e9);
+        farmMat.color.setHex(0x22c55e);
+      } else if (m.water || m.runoff) {
+        riverMat.color.setHex(0x2a6f82);
+        farmMat.color.setHex(0x3f7d44);
+      } else {
+        riverMat.color.setHex(0x6b5344);
+        farmMat.color.setHex(0x4a5d3f);
+      }
+
+      rainwaterGroup.visible = m.water;
+      roZldGroup.visible = m.runoff;
+      dryCoolerMat.color.setHex(m.runoff ? 0x14b8a6 : 0x475569);
+
+      // Heat recovery -> pipe glow & particles
+      heatPipeMat.color.setHex(m.heat ? 0xf97316 : 0x475569);
+      heatPipeMat.emissive.setHex(m.heat ? 0xea580c : 0x000000);
+      heatPipeMat.emissiveIntensity = m.heat ? 0.75 : 0;
+      thermalParticles.forEach(p => { p.mesh.visible = m.heat; });
+
+      // Power supply -> solar, wind, trees, haze
+      solarGroup.visible = m.power;
+      turbines.forEach(t => { t.visible = m.power; });
+      treeMat.color.setHex(m.power ? 0x16a34a : 0x5c5c3d);
+      hazeParticles.forEach(h => { h.mesh.visible = !m.power; });
+
+      // Runoff -> steam clouds off
+      steamParticles.forEach(s => { s.mesh.visible = !m.runoff; });
+
+      // Battery -> Li-ion (red) vs K-ion (purple/blue)
+      batteryMat.color.setHex(m.battery ? 0x8b5cf6 : 0xef4444);
+      batteryMat.emissive.setHex(m.battery ? 0x4c1d95 : 0x7f1d1d);
+
+      // Grid / Rankine cycle
+      turbineMat.color.setHex(m.grid ? 0x3b82f6 : 0x475569);
+      turbineMat.emissive.setHex(m.grid ? 0x1d4ed8 : 0x000000);
+      turbineMat.emissiveIntensity = m.grid ? 0.65 : 0;
+      powerPulseMat.color.setHex(m.grid ? 0x22c55e : 0xf43f5e);
+
+      // Interior visual updates
+      coldLoopMeshes.forEach(mesh => { mesh.visible = m.runoff; });
+      immersionGroup.visible = m.runoff;
+      uvChamber.visible = m.runoff;
+      interiorBatMat.color.setHex(m.battery ? 0x8b5cf6 : 0xef4444);
+      interiorBatMat.emissive.setHex(m.battery ? 0x4c1d95 : 0x7f1d1d);
+      drawMonitorScreen();
+
+      // Update header mode buttons
+      const allOn = Object.values(m).every(Boolean);
+      const allOff = Object.values(m).every(v => !v);
+      const btnBase = document.getElementById('btn-baseline');
+      const btnAll = document.getElementById('btn-all-active');
+
+      btnBase.className = allOff
+        ? 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-rose-500/20 text-rose-300 border border-rose-500/40'
+        : 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-slate-400 hover:text-white border border-transparent';
+
+      btnAll.className = allOn
+        ? 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+        : 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-slate-400 hover:text-white border border-transparent';
+    }
+
+    // =========================================================================
+    // 6. UI RENDERING (LEFT CONTROLS & RIGHT IB SCIENCES PANEL)
+    // =========================================================================
+    function renderControls() {
+      const list = document.getElementById('controls-list');
+      list.innerHTML = '';
+
+      MODIFICATIONS_DATA.forEach(mod => {
+        const isActive = state.activeMods[mod.id];
+        const isSelected = state.selectedId === mod.id;
+
+        const card = document.createElement('div');
+        card.className = `rounded-xl p-3 border transition cursor-pointer ${
+          isSelected
+            ? 'bg-slate-800/90 border-cyan-400/60 shadow-md shadow-cyan-500/10'
+            : 'bg-slate-900/65 border-slate-700/50 hover:border-slate-500/70'
+        }`;
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 mb-0.5">
+                <span class="w-2 h-2 rounded-full shrink-0" style="background:${isActive ? mod.accent : '#f43f5e'}"></span>
+                <span class="text-xs font-semibold text-white truncate">${mod.shortTitle}</span>
+              </div>
+              <p class="text-[11px] text-slate-400 truncate">${mod.zoneName}</p>
+            </div>
+            <button
+              type="button"
+              data-toggle="${mod.id}"
+              class="toggle-track relative w-10 h-5 rounded-full shrink-0 border ${
+                isActive
+                  ? 'bg-cyan-500/80 border-cyan-400'
+                  : 'bg-slate-700/80 border-slate-600'
+              }"
+              aria-label="Toggle ${mod.shortTitle}"
+            >
+              <span class="toggle-thumb block w-3.5 h-3.5 rounded-full bg-white shadow absolute top-0.5 ${
+                isActive ? 'translate-x-5' : 'translate-x-0.5'
+              }"></span>
+            </button>
+          </div>
+          <div class="mt-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1 flex-wrap">
+              ${mod.disciplines.map(d => {
+                const label = d.replace('IB ', '');
+                return `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">${label}</span>`;
+              }).join('')}
+            </div>
+            <button
+              type="button"
+              data-focus="${mod.id}"
+              class="text-[11px] font-medium text-cyan-400 hover:text-cyan-300 transition shrink-0"
+            >
+              Focus &rarr;
+            </button>
+          </div>
+        `;
+
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('[data-toggle]') || e.target.closest('[data-focus]')) return;
+          state.selectedId = mod.id;
+          renderControls();
+          renderInfoPanel();
+        });
+
+        card.querySelector(`[data-toggle="${mod.id}"]`).addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.activeMods[mod.id] = !state.activeMods[mod.id];
+          state.selectedId = mod.id;
+          syncVisuals();
+          renderControls();
+          renderInfoPanel();
+        });
+
+        card.querySelector(`[data-focus="${mod.id}"]`).addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.selectedId = mod.id;
+          if (state.insideDC) toggleInterior(false);
+          focusCamera(mod.camPos, mod.camTarget);
+          renderControls();
+          renderInfoPanel(mod.id);
+        });
+
+        list.appendChild(card);
+      });
+    }
+
+    function formatScienceText(text) {
+      return text
+        .replace(/NO_x/g, 'NO<sub>x</sub>')
+        .replace(/NOx/g, 'NO<sub>x</sub>')
+        .replace(/SO_2/g, 'SO<sub>2</sub>')
+        .replace(/SO2/g, 'SO<sub>2</sub>')
+        .replace(/CO2/g, 'CO<sub>2</sub>')
+        .replace(/1 - T_c \/ T_h/g, '1 &minus; T<sub>c</sub> / T<sub>h</sub>');
+    }
+
+    function renderInfoPanel(focusModId = null) {
+      const container = document.getElementById('info-content');
+      const countBadge = document.getElementById('info-count-badge');
+      const filter = state.disciplineFilter;
+
+      // Ensure right panel is expanded when focusing on a modification
+      if (focusModId) {
+        rightPanel.style.transform = 'translateX(0)';
+        expandRight.classList.add('hidden');
+      }
+
+      // Filter by selected IB discipline
+      const itemsToShow = filter === 'All'
+        ? MODIFICATIONS_DATA
+        : MODIFICATIONS_DATA.filter(m => m.disciplines.includes(filter));
+
+      if (countBadge) {
+        countBadge.textContent = `${itemsToShow.length} ${itemsToShow.length === 1 ? 'topic' : 'topics'}`;
+      }
+
+      if (itemsToShow.length === 0) {
+        container.innerHTML = `<p class="text-slate-400 italic p-2">No modifications match this discipline filter.</p>`;
+        return;
+      }
+
+      container.innerHTML = itemsToShow.map(mod => {
+        const isActive = state.activeMods[mod.id];
+        const isFocused = focusModId === mod.id || state.selectedId === mod.id;
+        return `
+          <article id="lens-topic-${mod.id}" class="space-y-3 pb-4 border-b border-slate-700/60 last:border-b-0 rounded-xl transition ${isFocused ? 'bg-slate-800/45 p-3 ring-1 ring-cyan-400/50' : 'p-1'}">
+            <div>
+              <div class="flex items-center gap-1.5 mb-1.5 flex-wrap">
+                ${mod.disciplines.map(d => {
+                  const tagColor = d === 'IB Physics'
+                    ? 'border-blue-500/40 bg-blue-500/15 text-blue-300'
+                    : d === 'IB Chemistry'
+                      ? 'border-teal-500/40 bg-teal-500/15 text-teal-300'
+                      : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300';
+                  return `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${tagColor}">${d}</span>`;
+                }).join('')}
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${isActive ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/15 text-rose-300 border border-rose-500/30'}">
+                  ${isActive ? 'Active in 3D' : 'Baseline in 3D'}
+                </span>
+              </div>
+              <h3 class="text-sm font-bold text-white leading-snug">${formatScienceText(mod.fullTitle)}</h3>
+            </div>
+
+            ${mod.ideas.length ? `
+              <details open class="bg-slate-900/75 rounded-xl border border-slate-700/60 overflow-hidden group">
+                <summary class="px-3 py-2 cursor-pointer select-none flex items-center justify-between text-[11px] uppercase tracking-wider font-semibold text-cyan-400 hover:bg-slate-800/60 transition">
+                  <span>Ideas to Improve</span>
+                  <span class="text-slate-500 text-xs transition group-open:rotate-180">&#9662;</span>
+                </summary>
+                <div class="px-3 pb-3 pt-1">
+                  <ul class="space-y-1.5 text-slate-200">
+                    ${mod.ideas.map(line => `<li class="break-words">${formatScienceText(line)}</li>`).join('')}
+                  </ul>
+                </div>
+              </details>
+            ` : ''}
+
+            ${mod.impact.length ? `
+              <details open class="bg-emerald-950/30 rounded-xl border border-emerald-500/30 overflow-hidden group">
+                <summary class="px-3 py-2 cursor-pointer select-none flex items-center justify-between text-[11px] uppercase tracking-wider font-semibold text-emerald-400 hover:bg-emerald-900/20 transition">
+                  <span>Impact</span>
+                  <span class="text-emerald-500/70 text-xs transition group-open:rotate-180">&#9662;</span>
+                </summary>
+                <div class="px-3 pb-3 pt-1">
+                  <ul class="space-y-1.5 text-slate-200 list-disc list-inside">
+                    ${mod.impact.map(line => `<li class="break-words">${formatScienceText(line)}</li>`).join('')}
+                  </ul>
+                </div>
+              </details>
+            ` : ''}
+
+            ${mod.downsides.length ? `
+              <details open class="bg-amber-950/30 rounded-xl border border-amber-500/30 overflow-hidden group">
+                <summary class="px-3 py-2 cursor-pointer select-none flex items-center justify-between text-[11px] uppercase tracking-wider font-semibold text-amber-400 hover:bg-amber-900/20 transition">
+                  <span>Potential Downsides</span>
+                  <span class="text-amber-500/70 text-xs transition group-open:rotate-180">&#9662;</span>
+                </summary>
+                <div class="px-3 pb-3 pt-1">
+                  <ul class="space-y-1.5 text-slate-200 list-disc list-inside">
+                    ${mod.downsides.map(line => `<li class="break-words">${formatScienceText(line)}</li>`).join('')}
+                  </ul>
+                </div>
+              </details>
+            ` : ''}
+
+            ${mod.finalSolution ? `
+              <details open class="bg-blue-950/35 rounded-xl border border-blue-500/35 overflow-hidden group">
+                <summary class="px-3 py-2 cursor-pointer select-none flex items-center justify-between text-[11px] uppercase tracking-wider font-semibold text-blue-400 hover:bg-blue-900/20 transition">
+                  <span>Final Solution</span>
+                  <span class="text-blue-500/70 text-xs transition group-open:rotate-180">&#9662;</span>
+                </summary>
+                <div class="px-3 pb-3 pt-1">
+                  <p class="text-slate-200 break-words">${formatScienceText(mod.finalSolution)}</p>
+                </div>
+              </details>
+            ` : ''}
+
+            ${mod.physicsSolution ? `
+              <details open class="bg-indigo-950/35 rounded-xl border border-indigo-500/35 overflow-hidden group">
+                <summary class="px-3 py-2 cursor-pointer select-none flex items-center justify-between text-[11px] uppercase tracking-wider font-semibold text-indigo-400 hover:bg-indigo-900/20 transition">
+                  <span>Physics-Based Solution</span>
+                  <span class="text-indigo-500/70 text-xs transition group-open:rotate-180">&#9662;</span>
+                </summary>
+                <div class="px-3 pb-3 pt-1">
+                  <p class="text-slate-200 break-words">${formatScienceText(mod.physicsSolution)}</p>
+                </div>
+              </details>
+            ` : ''}
+          </article>
+        `;
+      }).join('');
+
+      if (focusModId) {
+        const targetEl = document.getElementById(`lens-topic-${focusModId}`);
+        if (targetEl) {
+          targetEl.querySelectorAll('details').forEach(d => { d.open = true; });
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+    }
+
+    // =========================================================================
+    // 7. EVENT LISTENERS & RAYCASTING
+    // =========================================================================
+    document.getElementById('btn-baseline').addEventListener('click', () => {
+      Object.keys(state.activeMods).forEach(k => state.activeMods[k] = false);
+      syncVisuals();
+      renderControls();
+      renderInfoPanel();
+    });
+
+    document.getElementById('btn-all-active').addEventListener('click', () => {
+      Object.keys(state.activeMods).forEach(k => state.activeMods[k] = true);
+      syncVisuals();
+      renderControls();
+      renderInfoPanel();
+    });
+
+    document.getElementById('btn-reset-cam').addEventListener('click', () => {
+      focusCamera([defaultCamPos.x, defaultCamPos.y, defaultCamPos.z], [defaultCamTarget.x, defaultCamTarget.y, defaultCamTarget.z]);
+    });
+
+    document.getElementById('btn-toggle-labels').addEventListener('click', () => {
+      state.showLabels = !state.showLabels;
+      updateLabels();
+    });
+
+    // Enter / Exit Data Center Interior View
+    function toggleInterior(forceState) {
+      state.insideDC = typeof forceState === 'boolean' ? forceState : !state.insideDC;
+      const btnText = document.getElementById('interior-btn-text');
+      btnText.textContent = state.insideDC ? 'Exit to Exterior' : 'Enter Data Center';
+
+      if (state.insideDC) {
+        dcRoofGroup.visible = false;
+        dcFrontMat.opacity = 0.12;
+        dcGlassStrips.forEach(s => { s.visible = false; });
+        state.showLabels = false;
+        updateLabels();
+        focusCamera([0, 4.4, 7.6], [0, 1.8, -1.2]);
+      } else {
+        dcRoofGroup.visible = true;
+        dcFrontMat.opacity = 1.0;
+        dcGlassStrips.forEach(s => { s.visible = true; });
+        state.showLabels = true;
+        updateLabels();
+        focusCamera([defaultCamPos.x, defaultCamPos.y, defaultCamPos.z], [defaultCamTarget.x, defaultCamTarget.y, defaultCamTarget.z]);
+      }
+    }
+    document.getElementById('btn-interior-toggle').addEventListener('click', () => toggleInterior());
+
+    // Discipline filter tabs
+    document.querySelectorAll('.disc-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.disciplineFilter = btn.dataset.filter;
+        document.querySelectorAll('.disc-tab').forEach(b => {
+          const active = b.dataset.filter === state.disciplineFilter;
+          b.className = active
+            ? 'disc-tab px-2.5 py-1 rounded-lg text-xs font-medium bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 transition'
+            : 'disc-tab px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800/70 text-slate-400 border border-slate-700/60 hover:text-white transition';
+        });
+        // Reset scroll to top when switching tabs
+        const infoEl = document.getElementById('info-content');
+        if (infoEl) infoEl.scrollTop = 0;
+        renderInfoPanel();
+      });
+    });
+
+    // Collapsible Panels
+    const leftPanel = document.getElementById('left-panel');
+    const expandLeft = document.getElementById('expand-left');
+    function minimizeLeftPanel() {
+      leftPanel.style.transform = 'translateX(-115%)';
+      expandLeft.classList.remove('hidden');
+    }
+    function openLeftPanel() {
+      leftPanel.style.transform = 'translateX(0)';
+      expandLeft.classList.add('hidden');
+    }
+    document.getElementById('toggle-left').addEventListener('click', minimizeLeftPanel);
+    expandLeft.addEventListener('click', openLeftPanel);
+
+    const rightPanel = document.getElementById('right-panel');
+    const expandRight = document.getElementById('expand-right');
+    function minimizeRightPanel() {
+      rightPanel.style.transform = 'translateX(115%)';
+      expandRight.classList.remove('hidden');
+    }
+    function openRightPanel() {
+      rightPanel.style.transform = 'translateX(0)';
+      expandRight.classList.add('hidden');
+    }
+    document.getElementById('toggle-right').addEventListener('click', minimizeRightPanel);
+    expandRight.addEventListener('click', openRightPanel);
+
+    // Tutorial Modal Controls
+    const tutorialModal = document.getElementById('tutorial-modal');
+    function closeTutorialModal() {
+      tutorialModal.classList.add('hidden');
+    }
+    function openTutorialModal() {
+      tutorialModal.classList.remove('hidden');
+    }
+    document.getElementById('btn-close-tutorial').addEventListener('click', closeTutorialModal);
+    document.getElementById('btn-start-exploring').addEventListener('click', closeTutorialModal);
+    document.getElementById('btn-open-tutorial').addEventListener('click', openTutorialModal);
+    tutorialModal.addEventListener('click', (e) => {
+      if (e.target === tutorialModal) closeTutorialModal();
+    });
+
+    // Raycasting for clicking 3D zones
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (dist > 6) return; // Ignore drags
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(interactiveMeshes, false);
+      if (hits.length > 0 && hits[0].object.userData.zoneId) {
+        if (hits[0].object.userData.enterDC && !state.insideDC) {
+          toggleInterior(true);
+          return;
+        }
+        const id = hits[0].object.userData.zoneId;
+        state.selectedId = id;
+        renderControls();
+        renderInfoPanel(id);
+      }
+    });
+
+    // Responsive Resize
+    window.addEventListener('resize', () => {
+      applyResponsiveCameraScale();
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, window.innerWidth < 640 ? 1.5 : 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // 8. ANIMATION LOOP & FPS COUNTER
+    // =========================================================================
+    let lastTime = performance.now();
+    let frameCount = 0;
+    const fpsEl = document.getElementById('fps-counter');
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const now = performance.now();
+      frameCount++;
+      if (now - lastTime >= 1000) {
+        fpsEl.textContent = `${frameCount} FPS`;
+        frameCount = 0;
+        lastTime = now;
+      }
+
+      // Smooth camera transition
+      if (cameraLerp.active) {
+        camera.position.lerp(cameraLerp.pos, 0.06);
+        controls.target.lerp(cameraLerp.target, 0.06);
+        if (camera.position.distanceTo(cameraLerp.pos) < 0.08) {
+          cameraLerp.active = false;
+        }
+      }
+
+      controls.update();
+
+      // Thermal energy particles along district heating pipe
+      if (state.activeMods.heat) {
+        thermalParticles.forEach(p => {
+          p.mesh.position.z -= 0.06;
+          if (p.mesh.position.z < -14) p.mesh.position.z = -3.2;
+        });
+      }
+
+      // Steam clouds rising in baseline
+      if (!state.activeMods.runoff) {
+        steamParticles.forEach(s => {
+          s.mesh.position.y += s.speed;
+          if (s.mesh.position.y > 9.2) s.mesh.position.y = 4.3;
+        });
+      }
+
+      // NOx + SO2 haze drifting in baseline
+      if (!state.activeMods.power) {
+        hazeParticles.forEach(h => {
+          h.mesh.position.x += h.speedX;
+          h.mesh.position.y += h.speedY;
+          if (h.mesh.position.x > 22 || h.mesh.position.y > 11.5) {
+            h.mesh.position.set(13 + (Math.random() - 0.5) * 2.4, 7.2, -10);
+          }
+        });
+      }
+
+      // Spin wind turbines when power mod is active
+      if (state.activeMods.power) {
+        turbines.forEach(t => { t.rotation.z -= 0.035; });
+      }
+
+      // Scroll animated river water texture
+      riverTex.offset.y -= 0.008;
+
+      // Animate power line pulses
+      const pulseSpeed = state.activeMods.grid ? 0.004 : 0.01;
+      powerPulses.forEach(p => {
+        p.t = (p.t + pulseSpeed) % 1;
+        p.mesh.position.copy(powerCurve1.getPointAt(p.t));
+      });
+
+      // Blink server LEDs inside data center
+      ledMeshes.forEach((led, idx) => {
+        led.visible = Math.sin(now * 0.008 + idx * 1.7) > -0.2;
+      });
+
+      updateLabels();
+      renderer.render(scene, camera);
+    }
+
+    // Initialize UI & start loop
+    window.onload = () => {
+      minimizeLeftPanel();
+      minimizeRightPanel();
+      setZoomedOutStartCamera();
+      syncVisuals();
+      renderControls();
+      renderInfoPanel();
+      animate();
+    };
+  </script>
+</body>
+</html>
