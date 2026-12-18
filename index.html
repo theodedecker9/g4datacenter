@@ -87,60 +87,60 @@
   <div id="labels-container" class="pointer-events-none fixed inset-0 z-10 overflow-hidden"></div>
 
   <!-- Top Header Bar -->
-  <header class="glass-panel fixed top-2 left-2 right-2 sm:top-3 sm:left-3 sm:right-3 z-20 rounded-xl sm:rounded-2xl px-2.5 py-2 sm:px-4 sm:py-2.5 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-    <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 sm:flex-initial">
+  <header class="glass-panel fixed top-2 left-2 right-2 sm:top-3 sm:left-3 sm:right-3 z-20 rounded-xl sm:rounded-2xl px-2.5 py-2 sm:px-4 sm:py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-3">
+    <div class="flex items-center gap-2 sm:gap-3 min-w-0 sm:flex-1">
       <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shrink-0 shadow-lg shadow-cyan-500/20">
         <svg class="w-4 h-4 sm:w-5 sm:h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
         </svg>
       </div>
-      <div class="min-w-0">
-        <p class="text-[9px] sm:text-[10px] uppercase tracking-widest text-cyan-400 font-semibold leading-none mb-0.5 truncate">Research Question · IB Sciences 3D Model</p>
-        <h1 class="text-[11px] sm:text-sm md:text-base font-semibold text-white truncate">
+      <div class="min-w-0 flex-1">
+        <p class="text-[9px] sm:text-[10px] uppercase tracking-widest text-cyan-400 font-semibold leading-tight mb-0.5">Research Question · IB Sciences 3D Model</p>
+        <h1 class="text-[11px] sm:text-sm md:text-base font-semibold text-white leading-snug break-words">
           What modifications can be made to AI data centers to maximize efficiency and prioritize ethics?
         </h1>
       </div>
     </div>
 
-    <div class="flex items-center gap-1.5 sm:gap-3 shrink-0 w-full sm:w-auto justify-between sm:justify-end">
+    <div class="flex items-center gap-1.5 sm:gap-3 shrink-0 w-full sm:w-auto sm:max-w-none overflow-x-auto sm:overflow-visible custom-scroll py-0.5">
       <!-- Mode Switch -->
-      <div class="flex items-center bg-slate-900/80 border border-slate-700/60 rounded-lg sm:rounded-xl p-0.5 sm:p-1">
-        <button id="btn-baseline" class="px-2 sm:px-3 py-1 sm:py-1.5 rounded-md sm:rounded-lg text-[10px] sm:text-xs font-medium transition-all bg-rose-500/20 text-rose-300 border border-rose-500/40">
+      <div class="flex items-center bg-slate-900/80 border border-slate-700/60 rounded-lg sm:rounded-xl p-0.5 sm:p-1 shrink-0">
+        <button id="btn-baseline" class="px-2 sm:px-3 py-1 sm:py-1.5 rounded-md sm:rounded-lg text-[10px] sm:text-xs font-medium transition-all bg-rose-500/20 text-rose-300 border border-rose-500/40 whitespace-nowrap">
           Current
         </button>
-        <button id="btn-all-active" class="px-2 sm:px-3 py-1 sm:py-1.5 rounded-md sm:rounded-lg text-[10px] sm:text-xs font-medium transition-all text-slate-400 hover:text-white border border-transparent">
+        <button id="btn-all-active" class="px-2 sm:px-3 py-1 sm:py-1.5 rounded-md sm:rounded-lg text-[10px] sm:text-xs font-medium transition-all text-slate-400 hover:text-white border border-transparent whitespace-nowrap">
           Proposed
         </button>
       </div>
 
-      <div class="flex items-center gap-1.5 sm:gap-2">
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <!-- Labels Toggle -->
-        <button id="btn-toggle-labels" class="flex items-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-medium bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/25 transition" title="Toggle 3D Labels">
+        <button id="btn-toggle-labels" class="flex items-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-medium bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/25 transition shrink-0 whitespace-nowrap" title="Toggle 3D Labels">
           <span id="labels-toggle-dot" class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-cyan-400 transition-colors"></span> <span>Labels</span>
         </button>
 
         <!-- Enter / Exit Data Center Button -->
-        <button id="btn-interior-toggle" class="flex items-center gap-1 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-semibold bg-gradient-to-r from-cyan-600/80 to-blue-600/80 hover:from-cyan-500 hover:to-blue-500 text-white border border-cyan-400/40 shadow-lg shadow-cyan-500/20 transition">
+        <button id="btn-interior-toggle" class="flex items-center gap-1 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-semibold bg-gradient-to-r from-cyan-600/80 to-blue-600/80 hover:from-cyan-500 hover:to-blue-500 text-white border border-cyan-400/40 shadow-lg shadow-cyan-500/20 transition shrink-0 whitespace-nowrap">
           <svg class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
           </svg>
-          <span id="interior-btn-text" class="truncate max-w-[74px] sm:max-w-none">Enter DC</span>
+          <span id="interior-btn-text">Enter DC</span>
         </button>
 
         <!-- Reset Camera -->
-        <button id="btn-reset-cam" class="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-slate-800/80 border border-slate-700/60 text-slate-300 hover:text-white hover:bg-slate-700/80 transition" title="Reset Camera View">
+        <button id="btn-reset-cam" class="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-slate-800/80 border border-slate-700/60 text-slate-300 hover:text-white hover:bg-slate-700/80 transition shrink-0" title="Reset Camera View">
           <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
         </button>
 
         <!-- Tutorial Popup Button -->
-        <button id="btn-open-tutorial" class="flex items-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-medium bg-slate-800/80 border border-slate-700/60 text-amber-300 hover:bg-slate-700/80 transition" title="How to Use Explorer">
+        <button id="btn-open-tutorial" class="flex items-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-medium bg-slate-800/80 border border-slate-700/60 text-amber-300 hover:bg-slate-700/80 transition shrink-0 whitespace-nowrap" title="How to Use Explorer">
           <span>?</span> <span class="hidden sm:inline">Guide</span>
         </button>
 
         <!-- FPS Indicator -->
-        <div class="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/60 text-xs font-mono">
+        <div class="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/60 text-xs font-mono shrink-0">
           <span id="fps-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
           <span id="fps-counter" class="text-slate-300">60 FPS</span>
         </div>
@@ -149,7 +149,7 @@
   </header>
 
   <!-- Left Control Panel (Collapsible) -->
-  <aside id="left-panel" class="glass-panel fixed top-1/2 sm:top-20 left-2 sm:left-3 bottom-2 sm:bottom-3 w-[calc(100vw-1rem)] max-w-[20rem] sm:w-80 z-20 rounded-2xl flex flex-col transition-transform duration-300">
+  <aside id="left-panel" class="glass-panel fixed top-[56vh] sm:top-24 md:top-32 left-2 sm:left-3 bottom-2 sm:bottom-3 max-h-[calc(44vh-0.5rem)] sm:max-h-none w-[calc(100vw-1rem)] max-w-[20rem] sm:w-80 z-20 rounded-2xl flex flex-col transition-transform duration-300">
     <div class="flex items-center justify-between px-4 py-3 border-b border-slate-700/50">
       <div>
         <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Modification Controls</h2>
@@ -173,14 +173,14 @@
   </aside>
 
   <!-- Left Expand Button (shown when collapsed) -->
-  <button id="expand-left" class="glass-panel hidden fixed top-1/2 sm:top-20 left-2 sm:left-3 z-20 p-2.5 rounded-xl text-cyan-300 hover:text-white transition" title="Open Controls">
+  <button id="expand-left" class="glass-panel hidden fixed bottom-2 sm:bottom-3 left-2 sm:left-3 z-20 p-2.5 rounded-xl text-cyan-300 hover:text-white transition" title="Open Controls">
     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
       <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
     </svg>
   </button>
 
   <!-- Right Information & IB Sciences Lens Panel (Collapsible) -->
-  <aside id="right-panel" class="glass-panel fixed top-1/2 sm:top-20 right-2 sm:right-3 bottom-2 sm:bottom-3 w-[calc(100vw-1rem)] max-w-[24rem] sm:w-96 z-30 rounded-2xl flex flex-col min-h-0 overflow-hidden transition-transform duration-300">
+  <aside id="right-panel" class="glass-panel fixed top-[56vh] sm:top-24 md:top-32 right-2 sm:right-3 bottom-2 sm:bottom-3 max-h-[calc(44vh-0.5rem)] sm:max-h-none w-[calc(100vw-1rem)] max-w-[24rem] sm:w-96 z-30 rounded-2xl flex flex-col min-h-0 overflow-hidden transition-transform duration-300">
     <div class="flex items-center justify-between px-4 py-3 border-b border-slate-700/50 shrink-0">
       <div class="min-w-0">
         <div class="flex items-center gap-2">
@@ -213,7 +213,7 @@
   </aside>
 
   <!-- Right Expand Button (shown when collapsed) -->
-  <button id="expand-right" class="glass-panel hidden fixed top-1/2 sm:top-20 right-2 sm:right-3 z-20 p-2.5 rounded-xl text-cyan-300 hover:text-white transition" title="Open IB Sciences Panel">
+  <button id="expand-right" class="glass-panel hidden fixed bottom-2 sm:bottom-3 right-2 sm:right-3 z-20 p-2.5 rounded-xl text-cyan-300 hover:text-white transition" title="Open IB Sciences Panel">
     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
       <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
     </svg>
